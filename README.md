@@ -76,3 +76,12 @@ zsh scripts/build.sh
 项目按 [GNU GPL v3 或更高版本](LICENSE) 发布。感谢 WCLab、WCDuoGlass、WBDuoGlass、RedGlassSwitch、Bilibili-GlassHelper、DP-GlassHelper、hotd0g 和 worse_query 的作者与贡献者。
 
 各上游组件保留原有许可声明，应用名称、图标和动画资源归各自权利人所有。详见[开源与资源说明](Resources/OpenSourceNotice.txt)。
+## Star History
+
+<a href=" ">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=vincentgan260/glassforslabs&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=vincentgan260/glassforslabs&type=date&legend=top-left" />
+   < img alt="Star History Chart" src="https://api.star-history.com/chart?repos=vincentgan260/glassforslabs&type=date&legend=top-left" />
+ </picture>
+</a >
