@@ -1,0 +1,56 @@
+直板也要玻璃 / ZhiBanGlass 2.0
+Bundle ID: com.vct.glassforslabs
+
+本应用以 GPL-3.0-or-later 发布，完整许可证文本见包内 LICENSE 文件。
+源代码、本说明与 IPA 一同提供；上游访问授权模块（hotd0g、worse_query）保持原样保留。
+
+界面参考：玻璃助手 1.5.6（基于 WCDuoGlass，GPL-3.0-or-later）
+
+上游项目与致谢：
+1. WCLab（作者 huami1314）
+   https://github.com/huami1314/WCLab
+   许可证：GPL-3.0-only
+   本应用微信液态玻璃模块整合自 WCLab：WCSandbox 定位/锁定辅助、ExptStore 与 WCLabExptEngine
+   原样引入（保留文件内版权与 GPL-3.0-only 声明），用于读写微信 mmexpt 实验缓存
+   （clicfg_ios26_redesign_enabled）。
+
+1b. WCDuoGlass（作者 PIE-xu）
+   https://github.com/PIE-xu/WCDuoGlass
+   许可证：GPL-3.0-or-later
+   本工具混合沙盒访问后端（hotd0g / worse_query）参考其实现思路。
+
+2. worse_query（作者 Taj C）
+   许可证：GPL-3.0-or-later
+   worse_query.h / worse_query.m 原样保留，作为非 mobile 路径的回退访问通道。
+
+3. hotd0g（作者 Simon Münch）
+   许可证：GPL-3.0-or-later
+   作为沙盒访问的主路由（hd_connect / hd_photos_grant / hd_fid_grant）。
+
+4. WBDuoGlass（作者 QQ1828848182）
+   https://github.com/QQ1828848182/WBDuoGlass
+   许可证：GPL-3.0
+   微博实验键与 AB 文件布局来自该仓库（提交 bf63d63ebb47c8da17c17ec6e297ad12c2f16952），
+   本应用复用其 WBABStore 实现。
+
+5. RedGlassSwitch 公开配置资料
+   小红书 9.58（9580842）的 activation-profile / phone-profile 与 MMKV v3 存储格式，
+   本应用按公开资料重写小红书模块，并使用其配置键与机型映射。
+
+6. Bilibili-GlassHelper / DP-GlassHelper
+   B 站 dd_core_data 补丁逻辑与大众点评 Halo 补丁逻辑从本地既有模块源码移植。
+
+数据与资源：
+- 目标应用 QQ、微信、X、京东、微博、淘宝、哔哩哔哩、大众点评、小红书的名称与标识
+  归各自权利人所有。
+- App 图标使用各应用在 App Store 的官方商品图，仅用于标识对应应用；
+  应用主图标由用户提供的图片生成；QQ 动画资源清单沿用玻璃助手公开资源说明
+  （来源 QQ 9.3.90.610），相关权利属于各自权利人。
+- 所有修改均在本机完成，本应用不联网、不上传任何数据。
+
+未纳入说明：
+- GestaltX：按要求未纳入本应用。
+- 拼多多、美团：相关模块在当前环境下无法使用，未纳入本应用。
+- 当前版本已启用：哔哩哔哩、大众点评、微信、QQ、小红书、淘宝、TikTok、微博、京东、X 液态玻璃（全部 10 个模块）。
+
+请勿将本工具用于商业倒卖。使用前请完全退出目标 App，并自行承担修改本地配置的风险。

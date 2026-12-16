@@ -1,0 +1,22 @@
+{
+  "QQNativeIcon": {
+    "source": "来自设备上对应应用的原生 AppIcon PNG",
+    "sha256": "61248467a4edf207f30ca2e7b2656bb5493e1795d4047b9728b78aa9609d5530"
+  },
+  "WeChatNativeIcon": {
+    "source": "来自设备上对应应用的原生 AppIcon PNG",
+    "sha256": "e8f7fe9caaac67cb5a4a011d277f66829dd3681892771e457fd36f1708709afd"
+  },
+  "JDNativeIcon": {
+    "source": "来自设备上对应应用的原生 AppIcon PNG",
+    "sha256": "02d16b7acb11ce327980608e43e53985e070a42f288add01f464db29cc87af21"
+  },
+  "WeiboNativeIcon": {
+    "source": "来自 SE2 上微博 16.12.0 的 WeiboAppIcon60x60@2x.png",
+    "sha256": "aabf163498544fbacc8915a4e08444625a5bde1758ed6d9bd001c4a20f15027f"
+  },
+  "TaobaoNativeIcon": {
+    "source": "来自 SE2 上淘宝 10.70.0 的 AppIcon60x60@2x.png",
+    "sha256": "558c629bc62e18589bb595126aae75dc6f097b72f54028e654510c9412e3ab56"
+  }
+}

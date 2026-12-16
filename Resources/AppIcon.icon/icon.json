@@ -1,0 +1,112 @@
+{
+  "fill": {
+    "solid": "extended-srgb:1,1,1,1"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "knob.svg",
+          "name": "Thumb"
+        },
+        {
+          "image-name": "on.svg",
+          "name": "On indicator"
+        }
+      ],
+      "name": "Switch thumb",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.17
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.3
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "track.svg",
+          "name": "Enabled track"
+        }
+      ],
+      "name": "Switch track",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.36
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.3
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "tabs.svg",
+          "name": "Tab indicators"
+        },
+        {
+          "image-name": "selection.svg",
+          "name": "Selected tab background",
+          "position": {
+            "scale": 1.11,
+            "translation-in-points": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "name": "Tab indicators",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.3
+      }
+    },
+    {
+      "blur-material": 0.42,
+      "layers": [
+        {
+          "image-name": "bar.svg",
+          "name": "Glass capsule",
+          "position": {
+            "scale": 1.11,
+            "translation-in-points": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "name": "Floating glass bar",
+      "position": {
+        "scale": 1.11,
+        "translation-in-points": [
+          0,
+          0
+        ]
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.46
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.3
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

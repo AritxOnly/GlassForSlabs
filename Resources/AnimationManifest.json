@@ -1,0 +1,130 @@
+[
+  {
+    "path": "TabbarAnimation/1000/tab_buddy_nor_new.json",
+    "sha256": "42dce7420855a6eb815a86c26a65ab81c70641ac74acd1d1d69c33c50ec5172e"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_buddy_press_new.json",
+    "sha256": "31f0ceb5792dce7750130e72d07600b829439a5f8423ddebb1a4f45bf73662f4"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_buddy_press_wezone_change_new.json",
+    "sha256": "47212c70aa2d457970f2f4b4993266c565d7208d02af2c9758928e3a180add1f"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_gpro_nor_new.json",
+    "sha256": "edfa7a8b3d7c7b4b4c26d9d871997171e7c913ee225691fd6e9dccb2a6fae250"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_gpro_press_new.json",
+    "sha256": "9db6658dd1e0afb89d6e9652d855c535d73f04142057cda33b5baa9982ee3f0b"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_gpro_press_wezone_change_new.json",
+    "sha256": "33dd1dfc2bcf1da1a052e68153a54535a9d07fecbdcee6c27b56b29784e40e9c"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_meta_dream_nor_new.json",
+    "sha256": "71034c947afadf79982d1e308a87b8e9a10d271055909faf85eac2ba3d4e19a2"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_meta_dream_press_new.json",
+    "sha256": "d7f629580d05207e91303910c56ef273a0059304652bb9736f807bdb0c143085"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_meta_dream_press_wezone_change_new.json",
+    "sha256": "99340a396503293d35dea25339a276faeebd59418b8ba2ac8d66ae4a85302746"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_profilepage_change.json",
+    "sha256": "098d5007db0de168377dfcb646e36949cba21bf3bda33a8c80f43e701b87075d"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_profilepage_press.json",
+    "sha256": "567dd19941f3f8e026d30edd1d240ecb3838232e042513f668d7431174c0ea4e"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_qqai_normal_new.json",
+    "sha256": "78d9885e4ac21b6b222f92713519d98e76fe9313b9ce4d296da2aeae0722bb4b"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_qqai_press_new.json",
+    "sha256": "f562c42bce143ff00cbb05056c8d558629639498510fd151b757349828b9fcc6"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_qworld_nor_new.json",
+    "sha256": "de756f4767b249a6c70f8c987b6c606d0d9c1ebf3dca0563c177c05dcfce1eb9"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_qworld_press_new.json",
+    "sha256": "e5d87599f5944b60d2df564277545151921e1683e8ba6c9c2feab0026d702ff2"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_recent_nor_new.json",
+    "sha256": "dee92adb6eebbda8216ec79a72fcc8c945938c4606e39b967a39091feea80f71"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_recent_press_new.json",
+    "sha256": "351410e91de6ec2a17231c19588f11307942e93c30f27d8156b91211cd03b25c"
+  },
+  {
+    "path": "TabbarAnimation/1000/tab_recent_press_wezone_change_new.json",
+    "sha256": "34377880bd5caf2f32612df6501880fc0d023c573ec1497a1c0ddca98822ec98"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_buddy_nor_new.json",
+    "sha256": "f1e3e1f52dc30e8d88a467c00a24bbda8e8e9f8a7cca389fe8d4498b4eb319f8"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_buddy_press_new.json",
+    "sha256": "92860fbd976ead6afba09cb086f4b7033f4c4e2efe42adc7aca0c6f09f7c84b9"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_gpro_nor_new.json",
+    "sha256": "001d6aa45e87a6a783c042477942eeacebc25eb4c05d6a187769ba7c24518fcb"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_gpro_press_new.json",
+    "sha256": "eeadb98e5260408bba31f4c1d8b00f03c3e8d52ffb098aba26b8be44a82a7b07"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_meta_dream_nor_new.json",
+    "sha256": "1441727345d687dd70acc21912c10726342158dea9060e7618107540307ab2e6"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_meta_dream_press_new.json",
+    "sha256": "211e4fdbdc3d007f64e27f691929274639f033f5ba1535bd3a818f673e8ba730"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_profilepage_change.json",
+    "sha256": "8232215761f666fd99373a97344d800aff758652f6ff59d085c96218b2c79e71"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_profilepage_press.json",
+    "sha256": "f38cb9128ef371fbd13752c5c3af1d32b378c04ca80596720d98254fa24cd475"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_qqai_normal_new.json",
+    "sha256": "b56872e58d0e97b97d1b16134a0b253281107e8493eba4915d43458212136e8a"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_qqai_press_new.json",
+    "sha256": "61da677aefea67a151180b28b0a169ec62aac7f0f95c4dcf309d1491461a73e5"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_qworld_nor_new.json",
+    "sha256": "04707ae69c92444b9b41511ed150aa9a14b78421d0295988c3b9ba45027f87b9"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_qworld_press_new.json",
+    "sha256": "a53ce5c13b1b2366754b3f8a6ebe902f0d801d4ca89aa4db4946d5917bb861fe"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_recent_nor_new.json",
+    "sha256": "7d38cbe6a94388a541e26220a7209591b57380fba9557c2f43f3762ed84e0f82"
+  },
+  {
+    "path": "TabbarAnimation/1102/tab_recent_press_new.json",
+    "sha256": "f881ed4023b7087fe33b6450f2e9276c3584d70fc74c95f4d3952aecade7d6df"
+  }
+]
