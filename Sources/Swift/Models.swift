@@ -13,6 +13,18 @@ enum ModuleAction {
     case restore
 }
 
+extension ModuleAction {
+    /// 映射到 IoSBosed 的分发动作（ISBModuleRegistry.perform）。
+    var isbAction: ISBAction {
+        switch self {
+        case .inspect: return .inspect
+        case .enable:  return .enable
+        case .disable: return .disable
+        case .restore: return .restore
+        }
+    }
+}
+
 struct AppModule: Identifiable, Hashable {
     let id: String
     let kind: ModuleKind
@@ -234,78 +246,10 @@ final class AppState: ObservableObject {
         guard !running.contains(module.id) else { return }
         running.insert(module.id)
         DispatchQueue.global(qos: .userInitiated).async {
-            let log = NSMutableString()
-            let result: ZBResult
-            switch module.kind {
-            case .qq:
-                switch action {
-                case .inspect: result = ZBQQStore.inspect(withLog: log)
-                case .enable: result = ZBQQStore.setEnabled(true, log: log)
-                case .disable: result = ZBQQStore.setEnabled(false, log: log)
-                case .restore: result = ZBQQStore.restoreLog(log)
-                }
-            case .wechat:
-                switch action {
-                case .inspect: result = ZBWeChatStore.inspect(withLog: log)
-                case .enable: result = ZBWeChatStore.setEnabled(true, log: log)
-                case .disable: result = ZBWeChatStore.setEnabled(false, log: log)
-                case .restore: result = ZBWeChatStore.restoreLog(log)
-                }
-            case .x:
-                switch action {
-                case .inspect: result = ZBXStore.inspect(withLog: log)
-                case .enable: result = ZBXStore.setEnabled(true, log: log)
-                case .disable: result = ZBXStore.setEnabled(false, log: log)
-                case .restore: result = ZBXStore.restoreLog(log)
-                }
-            case .jd:
-                switch action {
-                case .inspect: result = ZBJDStore.inspect(withLog: log)
-                case .enable: result = ZBJDStore.setEnabled(true, log: log)
-                case .disable: result = ZBJDStore.setEnabled(false, log: log)
-                case .restore: result = ZBJDStore.restoreLog(log)
-                }
-            case .weibo:
-                switch action {
-                case .inspect: result = ZBWeiboStore.inspect(withLog: log)
-                case .enable: result = ZBWeiboStore.setEnabled(true, log: log)
-                case .disable: result = ZBWeiboStore.setEnabled(false, log: log)
-                case .restore: result = ZBWeiboStore.restoreLog(log)
-                }
-            case .taobao:
-                switch action {
-                case .inspect: result = ZBTaobaoStore.inspect(withLog: log)
-                case .enable: result = ZBTaobaoStore.setEnabled(true, log: log)
-                case .disable: result = ZBTaobaoStore.setEnabled(false, log: log)
-                case .restore: result = ZBTaobaoStore.restoreLog(log)
-                }
-            case .bili:
-                let bundle = module.bundleID ?? (option == 1 ? "com.bilibili.inter" : "tv.danmaku.bilianime")
-                switch action {
-                case .inspect: result = ZBBiliStore.inspectBundle(bundle, log: log)
-                case .enable: result = ZBBiliStore.performBundle(bundle, restore: false, log: log)
-                case .disable, .restore: result = ZBBiliStore.performBundle(bundle, restore: true, log: log)
-                }
-            case .dp:
-                switch action {
-                case .inspect: result = ZBDPStore.inspectLog(log)
-                case .enable: result = ZBDPStore.applyLog(log)
-                case .disable, .restore: result = ZBDPStore.restoreLog(log)
-                }
-            case .xhs:
-                switch action {
-                case .inspect: result = ZBXHSStore.inspect(withLog: log)
-                case .enable: result = ZBXHSStore.applyMode(option, log: log)
-                case .restore: result = ZBXHSStore.restoreLog(log)
-                default: result = ZBXHSStore.inspect(withLog: log)
-                }
-            case .tiktok:
-                switch action {
-                case .inspect: result = ZBTikTokStore.inspect(withLog: log)
-                case .enable: result = ZBTikTokStore.applyMode(option, log: log)
-                case .disable, .restore: result = ZBTikTokStore.restoreLog(log)
-                }
-            }
+            // 统一分发：各 App 模块已在 IoSBosed/ISBBuiltinModules 自注册，这里按 moduleID 调度，
+            // 取代原先按 module.kind 展开的大 switch。变体（小红书/TikTok 的 option）走 ctx.variant。
+            let ctx = ISBContext(forModuleID: module.id, bundleID: module.bundleID, variant: option)
+            let result = ISBModuleRegistry.perform(action.isbAction, moduleID: module.id, context: ctx)
             let outcome = OperationOutcome(ok: result.ok, message: result.message, date: Date())
             let logText = result.log
             let enabledInfo = (result.info["enabled"] as? NSNumber)?.boolValue
@@ -338,11 +282,7 @@ final class AppState: ObservableObject {
                 completion(true)
                 return
             }
-            let canDisable: Bool
-            switch module.kind {
-            case .qq, .wechat, .x, .jd, .weibo, .taobao: canDisable = true
-            default: canDisable = false
-            }
+            let canDisable = ISBModuleRegistry.supportsDisable(module.id)
             if canDisable {
                 self.run(module, action: .disable, option: option) { [weak self] ok2 in
                     if ok2 {

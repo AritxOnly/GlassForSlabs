@@ -5,3 +5,4 @@
 
 #import "ZBStores.h"
 #import "ZBBackend.h"
+#import "IoSBosed.h"   // IoSBosed：模块注册表与统一分发（ISBModuleRegistry / ISBContext / ISBAction）

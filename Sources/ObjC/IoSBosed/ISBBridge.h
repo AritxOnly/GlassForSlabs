@@ -11,7 +11,6 @@
 //
 
 #import <Foundation/Foundation.h>
-#import "ISBLog.h"
 #import "ISBEscapeProvider.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -42,9 +41,9 @@ NS_ASSUME_NONNULL_BEGIN
 //  模块一般无需直接调用：ISBContext 构造时已定位好 containerPath。此处主要供诊断与特殊场景。
 
 /// 完整定位：容器列表直读 → LSApplicationProxy → container_query → inode 扫描。
-- (nullable NSString *)containerForBundle:(NSString *)bundleID log:(nullable ISBLog *)log;
+- (nullable NSString *)containerForBundle:(NSString *)bundleID log:(nullable NSMutableString *)log;
 /// 仅快速通道，不做 inode 扫描。
-- (nullable NSString *)fastContainerForBundle:(NSString *)bundleID log:(nullable ISBLog *)log;
+- (nullable NSString *)fastContainerForBundle:(NSString *)bundleID log:(nullable NSMutableString *)log;
 
 #pragma mark - App Group（worse_query 回退所需）
 

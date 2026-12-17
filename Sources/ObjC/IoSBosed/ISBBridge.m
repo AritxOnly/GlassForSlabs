@@ -143,18 +143,12 @@
 
 #pragma mark 容器定位（委托 ZBBackend）
 
-- (NSString *)containerForBundle:(NSString *)bundleID log:(ISBLog *)log {
-    NSMutableString *scratch = log ? [NSMutableString string] : nil;
-    NSString *container = [ZBBackend.shared containerForBundle:bundleID log:scratch];
-    if (log && scratch.length) [log appendRaw:scratch];
-    return container;
+- (NSString *)containerForBundle:(NSString *)bundleID log:(NSMutableString *)log {
+    return [ZBBackend.shared containerForBundle:bundleID log:log];
 }
 
-- (NSString *)fastContainerForBundle:(NSString *)bundleID log:(ISBLog *)log {
-    NSMutableString *scratch = log ? [NSMutableString string] : nil;
-    NSString *container = [ZBBackend.shared fastContainerForBundle:bundleID log:scratch];
-    if (log && scratch.length) [log appendRaw:scratch];
-    return container;
+- (NSString *)fastContainerForBundle:(NSString *)bundleID log:(NSMutableString *)log {
+    return [ZBBackend.shared fastContainerForBundle:bundleID log:log];
 }
 
 #pragma mark App Group（委托 ZBBackend）
