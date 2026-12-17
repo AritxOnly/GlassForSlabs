@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (iOS, unsigned)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          # iOS 26 SDK 与 .icon（Icon Composer）编译需要 Xcode 26+。
+          xcode-version: latest-stable
+
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          echo "iphoneos SDK: $(xcrun --sdk iphoneos --show-sdk-path)"
+
+      # 快速门禁：IoSBosed 头文件必须在 iOS SDK 下自洽（秒级，坏了立刻红）。
+      - name: IoSBosed header syntax check
+        run: |
+          set -euo pipefail
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          printf '#import "IoSBosed.h"\nint main(void){ return 0; }\n' > "$RUNNER_TEMP/isb_check.m"
+          xcrun clang -fsyntax-only -fobjc-arc -x objective-c \
+            -I Sources/ObjC -I Sources/ObjC/IoSBosed \
+            -isysroot "$SDK" -miphoneos-version-min=26.0 -target arm64-apple-ios26.0 \
+            "$RUNNER_TEMP/isb_check.m"
+
+      # 完整编译：ObjC + SwiftUI 链接成未签名 app 并打包（ad-hoc 签名）。
+      - name: Build unsigned IPA
+        env:
+          ZB_OUT: ${{ github.workspace }}/artifacts/GlassForSlabs.ipa
+        run: |
+          mkdir -p artifacts
+          ./scripts/build.sh
+
+      - name: Upload IPA artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassForSlabs-ipa
+          path: artifacts/GlassForSlabs.ipa
+          if-no-files-found: error
+          retention-days: 14
