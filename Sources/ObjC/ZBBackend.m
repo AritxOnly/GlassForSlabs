@@ -8,8 +8,7 @@
 //
 
 #import "ZBBackend.h"
-#import "Hotd0gShim.h"
-#import "worse_query_legacy.h"
+#import "ISBBridge.h"          // 逃逸路由已迁入 IoSBosed 门面（grantAccess 委托于此）
 
 #import <objc/message.h>
 #import <dlfcn.h>
@@ -33,7 +32,6 @@ static long ZBFSGetPath(char *buf, size_t len, fsid_t fsid, uint64_t objid) {
 #import <stdarg.h>
 
 static NSString *const kZBTag = @"[ZB]";
-extern int sandbox_extension_release(int64_t handle);
 
 void ZBDebugLog(NSString *fmt, ...) {
     va_list ap;
@@ -67,12 +65,9 @@ void ZBDebugLog(NSString *fmt, ...) {
 }
 
 @implementation ZBBackend {
-    NSRecursiveLock *_lock;
-    NSMutableSet<NSString *> *_refused;
-    NSMutableDictionary<NSString *, NSNumber *> *_grantCache;
-    NSMutableArray<NSString *> *_grantedPaths;
+    // 逃逸路由（授权缓存、hotd0g 日志装配等）已迁入 IoSBosed/ISBBridge；
+    // 这里只留容器定位所需的缓存。
     NSMutableDictionary<NSString *, NSString *> *_containerCache;
-    BOOL _hotd0gReady;
 }
 
 + (instancetype)shared {
@@ -84,23 +79,9 @@ void ZBDebugLog(NSString *fmt, ...) {
 
 - (instancetype)init {
     if ((self = [super init])) {
-        _lock = [NSRecursiveLock new];
-        _refused = [NSMutableSet new];
-        _grantCache = [NSMutableDictionary new];
-        _grantedPaths = [NSMutableArray new];
         _containerCache = [NSMutableDictionary new];
     }
     return self;
-}
-
-- (void)setupHotd0gLocked {
-    if (_hotd0gReady) return;
-    _hotd0gReady = YES;
-    hd_set_logger(^(NSString *line) {
-        if (line.length) {
-            NSLog(@"%@ [hotd0g] %@", kZBTag, line);
-        }
-    });
 }
 
 #pragma mark - App Groups
@@ -139,18 +120,6 @@ void ZBDebugLog(NSString *fmt, ...) {
     return groups.firstObject;
 }
 
-- (NSArray<NSString *> *)candidateGroups {
-    NSMutableArray<NSString *> *out = [NSMutableArray array];
-    NSArray<NSString *> *groups = [self entitledAppGroups];
-    for (NSString *g in groups) {
-        if ([g rangeOfString:@"wcduoglass" options:NSCaseInsensitiveSearch].location != NSNotFound) [out addObject:g];
-    }
-    for (NSString *g in groups) {
-        if (![out containsObject:g]) [out addObject:g];
-    }
-    return out;
-}
-
 - (NSString *)diagnostic {
     NSArray<NSString *> *groups = [self entitledAppGroups];
     NSString *group = [self resolvedAppGroup];
@@ -166,101 +135,11 @@ static NSString *ZBNorm(NSString *path) {
     return path;
 }
 
-static BOOL ZBPathIsOpenable(NSString *path) {
-    int fd = open(path.fileSystemRepresentation, O_RDONLY | O_CLOEXEC);
-    if (fd >= 0) { close(fd); return YES; }
-    struct stat st;
-    if (lstat(path.fileSystemRepresentation, &st) == 0 && S_ISDIR(st.st_mode)) {
-        fd = open(path.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-        if (fd >= 0) { close(fd); return YES; }
-    }
-    return NO;
-}
-
 - (int64_t)grantAccess:(NSString *)rawPath {
-    NSString *path = ZBNorm(rawPath);
-    if (!path.length) return -1;
-    @synchronized (_lock) {
-        NSNumber *cached = _grantCache[path];
-        if (cached) return cached.longLongValue;
-        // 已有祖先目录的授权（sandbox extension 覆盖整棵子树）时直接复用，避免对受保护子路径再次使用 worse_query。
-        for (NSInteger i = (NSInteger)_grantedPaths.count - 1; i >= 0; i--) {
-            NSString *granted = _grantedPaths[(NSUInteger)i];
-            NSString *prefix = [granted hasSuffix:@"/"] ? granted : [granted stringByAppendingString:@"/"];
-            if ([path isEqualToString:granted] || [path hasPrefix:prefix]) {
-                NSNumber *h = _grantCache[granted];
-                if (h && h.longLongValue >= 0) return h.longLongValue;
-            }
-        }
-        [self setupHotd0gLocked];
-
-        BOOL underContainers = [path hasPrefix:@"/private/var/mobile/Containers"] || [path isEqualToString:@"/private/var/mobile/Containers"];
-        BOOL underMedia = [path hasPrefix:@"/private/var/mobile/Media"] || [path isEqualToString:@"/private/var/mobile/Media"];
-        BOOL underMobile = [path hasPrefix:@"/private/var/mobile/"];
-
-        // 参考 WCLab：hotd0g 为默认通道（不依赖 App Group，在 iOS 27.3 上仍有效），
-        // worse_query 在 27.3 beta 2 起已被修补，仅作为回退。
-        // 1) hotd0g PhotosFileProvider 路由
-        if (underMobile || !underContainers) {
-            NSDictionary *p = hd_photos_grant(path);
-            int64_t ph = [p[@"scopeHandle"] longLongValue];
-            if ([p[@"ok"] boolValue] && ph >= 0) {
-                if (ZBPathIsOpenable(path)) {
-                    ZBDebugLog(@"route=hotd0g-photos path=%@ handle=%lld", path, (long long)ph);
-                    _grantCache[path] = @(ph);
-                    [_grantedPaths addObject:path];
-                    return ph;
-                }
-                ZBDebugLog(@"hotd0g-photos handle=%lld 但无法打开 path=%@，继续尝试", (long long)ph, path);
-                sandbox_extension_release(ph);
-            } else {
-                ZBDebugLog(@"hotd0g-photos refused path=%@ (%@)", path, p[@"error"] ?: p[@"state"] ?: @"?");
-            }
-        }
-
-        // 2) hotd0g fid（LocalStorage inode 命名空间）
-        // Containers 子树已由 PhotosFileProvider 覆盖；fid 在这里常卡 10s 后仍被拒，直接跳过。
-        if (!underContainers && (underMobile || !underContainers)) {
-            NSDictionary *f = hd_fid_grant(path);
-            int64_t fh = [f[@"handle"] longLongValue];
-            if ([f[@"ok"] boolValue] && fh >= 0) {
-                if (ZBPathIsOpenable(path)) {
-                    ZBDebugLog(@"route=hotd0g-fid path=%@ handle=%lld", path, (long long)fh);
-                    _grantCache[path] = @(fh);
-                    [_grantedPaths addObject:path];
-                    return fh;
-                }
-                ZBDebugLog(@"hotd0g-fid handle=%lld 但无法打开 path=%@（%@），继续尝试", (long long)fh, path, f[@"detail"] ?: @"?");
-                sandbox_extension_release(fh);
-            } else {
-                ZBDebugLog(@"hotd0g-fid refused path=%@ (%@)", path, f[@"detail"] ?: f[@"stage"] ?: @"?");
-            }
-        }
-
-        // 3) worse_query 回退（App Group 方案）
-        NSArray<NSString *> *groups = [self candidateGroups];
-        for (NSString *group in groups) {
-            for (int alt = 0; alt <= 1; alt++) {
-                int64_t wh = worse_query_legacy(path, group, alt != 0, false);
-                if (wh >= 0) {
-                    if (ZBPathIsOpenable(path)) {
-                        ZBDebugLog(@"route=worse_query group=%@ alt=%d path=%@ handle=%lld", group, alt, path, (long long)wh);
-                        _grantCache[path] = @(wh);
-                        [_grantedPaths addObject:path];
-                        return wh;
-                    }
-                    ZBDebugLog(@"worse_query handle=%lld 但无法打开 path=%@，继续尝试", (long long)wh, path);
-                    worse_query_legacy_release(wh);
-                } else {
-                    ZBDebugLog(@"worse_query failed group=%@ alt=%d path=%@ ret=%lld", group, alt, path, (long long)wh);
-                }
-            }
-        }
-
-        ZBDebugLog(@"grant failed path=%@ (groups=%@)", path, groups.count ? [groups componentsJoinedByString:@","] : @"(none)");
-        [_refused addObject:path];
-        return -1;
-    }
+    // 逃逸路由（photos / fid / worse_query 选路 + 授权缓存 + 祖先复用）已迁入 IoSBosed：
+    // 由 ISBBridge 统一负责（S2）。此处退化为委托，现存调用点行为不变。
+    ISBScope *scope = [ISBBridge.shared openPath:rawPath];
+    return scope ? scope.handle : -1;
 }
 
 - (void)releaseAccess:(int64_t)handle {

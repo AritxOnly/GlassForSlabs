@@ -1,15 +1,17 @@
 //
 //  ISBBridge.m
-//  IoSBosed —— 稳定门面（实现 · S1 薄壳版）
+//  IoSBosed —— 稳定门面（实现 · S2）
 //
-//  本版（迁移切片 S1）策略：门面对外提供 IoSBosed 的稳定 API，内部直接转调现有
-//  ZBBackend，逻辑零改动、行为完全等价。provider 注册表已就位但尚未接入路由——
-//  把 grantAccess: 的三段逻辑真正搬进 ISBEscapeProvider、并由门面遍历 providers
-//  选路，是下一切片（S2）的事。届时本文件只改 openPath: 的内部实现，接口不变。
+//  门面现在是「选路 + 授权缓存」的唯一归属：openPath: 做归一化、缓存命中、祖先授权复用，
+//  然后按 priority 遍历已装配的 provider（canHandlePath: + grantPath:），命中即缓存返回。
+//  这段逻辑连同三个内置 provider，逐字节对应原 ZBBackend.grantAccess:；ZBBackend.grantAccess:
+//  在本切片退化为对本门面的委托，现存调用点一行不改、行为等价。
+//
+//  容器定位 / App Group 仍委托 ZBBackend（它们不属于逃逸路由，留待后续切片按需迁移）。
 //
 
 #import "ISBBridge.h"
-#import "ZBBackend.h"
+#import "ZBBackend.h"   // ZBNormalizePath / 容器定位 / App Group 委托
 
 #pragma mark - ISBScope
 
@@ -39,6 +41,12 @@
 
 @implementation ISBBridge {
     NSMutableArray<id<ISBEscapeProvider>> *_providers;
+    dispatch_once_t _assembleOnce;
+
+    id _cacheToken;                                     // @synchronized 令牌
+    NSMutableDictionary<NSString *, NSNumber *> *_grantCache;   // path -> handle(>=0)
+    NSMutableArray<NSString *> *_grantedPaths;          // 已授权路径（供子路径复用）
+    NSMutableArray<NSString *> *_refused;               // 记录被拒（不短路，保持原语义）
 }
 
 + (instancetype)shared {
@@ -51,6 +59,10 @@
 - (instancetype)init {
     if ((self = [super init])) {
         _providers = [NSMutableArray array];
+        _cacheToken = [NSObject new];
+        _grantCache = [NSMutableDictionary dictionary];
+        _grantedPaths = [NSMutableArray array];
+        _refused = [NSMutableArray array];
     }
     return self;
 }
@@ -61,38 +73,75 @@
     if (!provider) return;
     @synchronized (_providers) {
         [_providers addObject:provider];
-        // 按 priority 降序：数值大者先尝试。
         [_providers sortUsingComparator:^NSComparisonResult(id<ISBEscapeProvider> a,
                                                             id<ISBEscapeProvider> b) {
             NSInteger pa = a.priority, pb = b.priority;
             if (pa == pb) return NSOrderedSame;
-            return pa > pb ? NSOrderedAscending : NSOrderedDescending;
+            return pa > pb ? NSOrderedAscending : NSOrderedDescending;   // priority 降序
         }];
     }
 }
 
 - (NSArray<id<ISBEscapeProvider>> *)providers {
+    [self ensureBuiltinProviders];
     @synchronized (_providers) {
         return [_providers copy];
     }
 }
 
+/// 首次使用时装配三个内置 provider（photos=100 / fid=90 / worse_query=10）。
+- (void)ensureBuiltinProviders {
+    dispatch_once(&_assembleOnce, ^{
+        [self registerProvider:[ISBHotd0gPhotosProvider new]];
+        [self registerProvider:[ISBHotd0gFidProvider new]];
+        [self registerProvider:[ISBWorseQueryProvider new]];
+    });
+}
+
 #pragma mark 授权
 
-- (ISBScope *)openPath:(NSString *)path {
+- (ISBScope *)openPath:(NSString *)rawPath {
+    NSString *path = ZBNormalizePath(rawPath);
     if (path.length == 0) return nil;
-    int64_t handle = [ZBBackend.shared grantAccess:path];
-    if (handle < 0) return nil;
-    // S1：路由归因统一记为 zbbackend；S2 provider 拆分后换成命中 provider 的 identifier。
-    return [[ISBScope alloc] initWithPath:ZBNormalizePath(path) route:@"zbbackend" handle:handle];
+    [self ensureBuiltinProviders];
+
+    @synchronized (_cacheToken) {
+        NSNumber *cached = _grantCache[path];
+        if (cached) {
+            return [[ISBScope alloc] initWithPath:path route:@"cache" handle:cached.longLongValue];
+        }
+        // 已有祖先目录的授权（sandbox extension 覆盖整棵子树）时直接复用。
+        for (NSInteger i = (NSInteger)_grantedPaths.count - 1; i >= 0; i--) {
+            NSString *granted = _grantedPaths[(NSUInteger)i];
+            NSString *prefix = [granted hasSuffix:@"/"] ? granted : [granted stringByAppendingString:@"/"];
+            if ([path isEqualToString:granted] || [path hasPrefix:prefix]) {
+                NSNumber *h = _grantCache[granted];
+                if (h && h.longLongValue >= 0)
+                    return [[ISBScope alloc] initWithPath:path route:@"ancestor" handle:h.longLongValue];
+            }
+        }
+
+        for (id<ISBEscapeProvider> provider in self.providers) {
+            if (![provider canHandlePath:path]) continue;
+            int64_t handle = [provider grantPath:path];
+            if (handle >= 0) {
+                _grantCache[path] = @(handle);
+                [_grantedPaths addObject:path];
+                return [[ISBScope alloc] initWithPath:path route:provider.identifier handle:handle];
+            }
+        }
+
+        ZBDebugLog(@"grant failed path=%@ (providers=%lu)", path, (unsigned long)self.providers.count);
+        [_refused addObject:path];
+        return nil;
+    }
 }
 
 - (BOOL)canAccessPath:(NSString *)path {
-    if (path.length == 0) return NO;
-    return [ZBBackend.shared grantAccess:path] >= 0;
+    return [self openPath:path] != nil;
 }
 
-#pragma mark 容器定位
+#pragma mark 容器定位（委托 ZBBackend）
 
 - (NSString *)containerForBundle:(NSString *)bundleID log:(ISBLog *)log {
     NSMutableString *scratch = log ? [NSMutableString string] : nil;
@@ -108,20 +157,15 @@
     return container;
 }
 
-#pragma mark App Group
+#pragma mark App Group（委托 ZBBackend）
 
-- (NSArray<NSString *> *)entitledAppGroups {
-    return [ZBBackend.shared entitledAppGroups];
-}
-
-- (NSString *)resolvedAppGroup {
-    return [ZBBackend.shared resolvedAppGroup];
-}
+- (NSArray<NSString *> *)entitledAppGroups { return [ZBBackend.shared entitledAppGroups]; }
+- (NSString *)resolvedAppGroup { return [ZBBackend.shared resolvedAppGroup]; }
 
 #pragma mark 诊断
 
 - (NSString *)diagnostic {
-    return [NSString stringWithFormat:@"IoSBosed(S1) providers=%lu · %@",
+    return [NSString stringWithFormat:@"IoSBosed(S2) providers=%lu · %@",
             (unsigned long)self.providers.count, [ZBBackend.shared diagnostic]];
 }
 
